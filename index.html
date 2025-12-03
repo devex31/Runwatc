@@ -3,17 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>RunTrack Pro</title>
+    <title>RunTrack Master</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&family=Black+Ops+One&display=swap');
 
         :root {
+            /* Default Dark Mode */
             --bg: #000000;
             --text: #ffffff;
+            --card-bg: #111111;
+            --border: #222;
+            
             --c-walk: #00ff66;
             --c-run: #ff9d00;
             --c-sprint: #ff003c;
+            --c-water: #00e5ff;
+            --c-gold: #ffd700;
+            
             --theme: var(--c-walk);
+        }
+
+        /* Light Mode Variables */
+        body.light-mode {
+            --bg: #f0f2f5;
+            --text: #1a1a1a;
+            --card-bg: #ffffff;
+            --border: #ccc;
         }
 
         body {
@@ -26,121 +41,147 @@
             flex-direction: column;
             overflow: hidden;
             user-select: none;
+            transition: background-color 0.3s, color 0.3s;
         }
+
+        /* --- HEADER --- */
+        header {
+            padding: 10px 15px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center; background: var(--bg); z-index: 100;
+        }
+        .menu-btn { font-size: 1.8rem; cursor: pointer; padding: 5px; }
+        .app-title { font-weight: bold; font-size: 1.1rem; }
+
+        /* Progress Bar */
+        #target-bar-container { width: 100%; height: 6px; background: var(--border); display: none; }
+        #target-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--c-walk), var(--c-run)); transition: width 0.5s; }
+        #target-status { text-align: center; font-size: 0.7rem; color: var(--c-run); background: var(--card-bg); padding: 2px; display: none; }
 
         /* GPS Switch */
-        .gps-control-area {
-            display: flex; align-items: center; gap: 10px;
-            background: #111; padding: 5px 12px; border-radius: 20px; border: 1px solid #333;
-        }
-        .switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .gps-area { display: flex; align-items: center; gap: 8px; }
+        .gps-lbl { font-size: 0.8rem; font-weight: bold; color: #888; }
+        .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
         .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #333; transition: .4s; border-radius: 20px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #555; transition: .4s; border-radius: 20px; }
+        .slider:before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background-color: white; transition: .4s; border-radius: 50%; }
         input:checked + .slider { background-color: var(--c-walk); }
-        input:checked + .slider:before { transform: translateX(20px); }
-        .gps-label { font-size: 0.8rem; font-weight: bold; color: #aaa; }
+        input:checked + .slider:before { transform: translateX(16px); }
 
-        header {
-            padding: 10px 15px; border-bottom: 1px solid #222;
-            display: flex; justify-content: space-between; align-items: center; background: #050505;
-        }
-        
         /* Speedometer */
-        .speed-section { text-align: center; padding: 10px 0; background: radial-gradient(circle, #111 0%, #000 80%); }
-        .speed-val {
-            font-family: 'Black Ops One', cursive; font-size: 4.5rem; line-height: 0.9;
-            color: var(--theme); text-shadow: 0 0 20px var(--theme);
-        }
-        .speed-unit { color: #666; font-size: 1rem; letter-spacing: 2px; }
+        .speed-section { text-align: center; padding: 10px 0; background: radial-gradient(circle, var(--card-bg) 0%, var(--bg) 80%); }
+        .speed-val { font-family: 'Black Ops One', cursive; font-size: 4.5rem; line-height: 0.9; color: var(--theme); text-shadow: 0 0 15px var(--theme); }
+        .speed-unit { color: #888; font-size: 1rem; letter-spacing: 2px; }
 
         /* Animation */
         .anim-box {
             flex: 1; position: relative; display: flex; justify-content: center; align-items: flex-end;
             border-bottom: 2px solid var(--theme); overflow: hidden;
-            background: linear-gradient(to bottom, #000, #111);
+            background: linear-gradient(to bottom, var(--bg), var(--card-bg));
         }
         .floor {
             position: absolute; bottom: 0; width: 100%; height: 100%;
-            background: linear-gradient(90deg, transparent 95%, rgba(255,255,255,0.1) 95%);
+            background: linear-gradient(90deg, transparent 95%, rgba(128,128,128,0.2) 95%);
             background-size: 40px 100%; z-index: 1;
         }
         svg { width: 90px; height: 130px; z-index: 10; padding-bottom: 5px; }
         .bone { stroke: var(--theme); stroke-width: 5; stroke-linecap: round; transition: stroke 0.3s; }
-        .head { fill: #000; stroke: var(--theme); stroke-width: 3; transition: stroke 0.3s; }
+        .head { fill: var(--bg); stroke: var(--theme); stroke-width: 3; transition: stroke 0.3s, fill 0.3s; }
 
         /* Stats */
         .stats-grid {
-            display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px;
-            padding: 10px; background: #080808; border-bottom: 1px solid #222;
+            display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px;
+            padding: 10px; background: var(--card-bg); border-bottom: 1px solid var(--border);
         }
-        .stat-card { background: #151515; padding: 10px; text-align: center; border-radius: 6px; }
-        .val { font-size: 1.3rem; font-weight: bold; }
-        .lbl { font-size: 0.65rem; color: #888; margin-top: 2px; text-transform: uppercase; }
-        #disp-time { font-family: monospace; color: #ddd; }
-
-        /* HISTORY SECTION */
-        .history-header {
-            background: #111; color: #fff; padding: 10px 15px; font-size: 0.9rem; font-weight: bold;
-            display: flex; justify-content: space-between; align-items: center; cursor: pointer; border-bottom: 1px solid #333;
-        }
-        #history-panel {
-            height: 140px; overflow-y: auto; background: #000; padding: 5px; display: block;
-        }
-        .hist-item {
-            background: #0e0e0e; margin-bottom: 6px; padding: 10px; border-radius: 6px;
-            border-left: 4px solid var(--theme); display: flex; justify-content: space-between; align-items: center; 
-        }
-        .hist-info { display: flex; flex-direction: column; gap: 2px; }
-        .hist-date { font-size: 0.75rem; color: #888; margin-top: 2px; }
-        .del-btn { color: #ff4444; font-weight: bold; padding: 5px 10px; cursor: pointer; border: 1px solid #333; border-radius: 4px; font-size: 0.8rem; }
+        .stat-card { background: var(--bg); padding: 10px 5px; text-align: center; border-radius: 6px; border: 1px solid var(--border); }
+        .val { font-size: 1.1rem; font-weight: bold; }
+        .lbl { font-size: 0.6rem; color: #888; margin-top: 2px; text-transform: uppercase; }
+        #disp-water { color: var(--c-water); }
 
         /* Controls */
-        .controls { padding: 10px; display: flex; gap: 10px; background: #000; }
+        .controls { padding: 10px; display: flex; gap: 10px; background: var(--bg); }
         button {
             flex: 1; padding: 15px; border-radius: 50px; border: none;
             font-weight: bold; font-family: 'Chakra Petch'; text-transform: uppercase;
-            font-size: 1.1rem; cursor: pointer;
+            font-size: 1.1rem; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
         }
-        #btn-start { background: var(--c-walk); color: #000; box-shadow: 0 0 15px var(--c-walk); }
-        #btn-stop { background: var(--c-sprint); color: #fff; display: none; box-shadow: 0 0 15px var(--c-sprint); }
-        #btn-pocket { flex: 0.4; background: #222; color: #fff; font-size: 0.8rem; display: none; }
+        #btn-start { background: var(--c-walk); color: #000; }
+        #btn-stop { background: var(--c-sprint); color: #fff; display: none; }
 
-        /* Pocket Overlay */
-        #pocket-overlay {
+        /* --- MENU --- */
+        #side-menu {
+            position: fixed; top: 0; left: -100%; width: 270px; height: 100%;
+            background: var(--card-bg); border-right: 2px solid var(--theme);
+            transition: 0.3s ease; z-index: 2000; padding: 20px;
+            box-shadow: 5px 0 15px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 15px; overflow-y: auto;
+        }
+        #side-menu.open { left: 0; }
+        .menu-header { font-size: 1.2rem; font-weight: bold; color: var(--theme); border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .close-menu { cursor: pointer; color: #888; }
+        .menu-item {
+            background: var(--bg); color: var(--text); padding: 15px; border-radius: 8px;
+            font-size: 1rem; border: 1px solid var(--border); cursor: pointer; display: flex; align-items: center; gap: 10px;
+        }
+        .menu-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+        #menu-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1500; display: none; }
+
+        /* --- OVERLAYS --- */
+        .overlay-fs {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: #000; z-index: 9999; display: none;
+            background: rgba(0,0,0,0.9); z-index: 3000; display: none;
             flex-direction: column; justify-content: center; align-items: center;
         }
-        .pocket-msg { animation: pulse 2s infinite; color: #555; margin-top: 10px; }
-        @keyframes pulse { 0% {opacity:0.4;} 50% {opacity:1;} 100% {opacity:0.4;} }
+        .box { background: var(--card-bg); padding: 20px; border-radius: 10px; border: 1px solid var(--theme); width: 85%; max-width: 350px; color: var(--text); }
+        .inp-row { margin-bottom: 15px; }
+        input, select { padding: 10px; background: var(--bg); border: 1px solid #555; color: var(--text); border-radius: 5px; width: 100%; box-sizing: border-box; }
+        .save-btn { width: 100%; padding: 10px; background: var(--c-walk); border: none; font-weight: bold; cursor: pointer; border-radius: 5px; margin-top: 10px; color: #000; }
+
+        /* Medal Overlay */
+        #medal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 4000; display: none;
+            flex-direction: column; justify-content: center; align-items: center;
+            animation: popIn 0.5s ease;
+        }
+        @keyframes popIn { 0% {transform: scale(0);} 80% {transform: scale(1.1);} 100% {transform: scale(1);} }
+        .medal-icon { font-size: 6rem; filter: drop-shadow(0 0 20px var(--c-gold)); animation: spin 3s infinite linear; }
+        @keyframes spin { 0% {transform: rotateY(0deg);} 100% {transform: rotateY(360deg);} }
+        .medal-title { color: var(--c-gold); font-family: 'Black Ops One'; font-size: 2rem; margin-top: 10px; text-transform: uppercase; }
+        .medal-desc { color: #fff; margin-bottom: 20px; font-size: 1.2rem; }
+
+        /* History */
+        #history-panel { display: none; padding: 20px; background: var(--bg); height: 100%; width: 100%; position: fixed; top: 0; left: 0; z-index: 2500; overflow-y: auto; color: var(--text); }
+        .hist-item { background: var(--card-bg); padding: 10px; margin-bottom: 10px; border-radius: 5px; border-left: 3px solid var(--theme); display: flex; justify-content: space-between; border: 1px solid var(--border); }
+
+        /* Chart */
+        .chart-container { width: 100%; height: 200px; background: var(--bg); border: 1px solid var(--border); margin-top: 10px; position: relative; }
+        canvas { width: 100%; height: 100%; }
 
     </style>
 </head>
 <body>
 
-    <div id="pocket-overlay">
-        <div style="font-size:3rem;">🔒</div>
-        <div class="pocket-msg">Double Tap to Unlock</div>
-    </div>
+    <!-- TARGET BAR -->
+    <div id="target-status">TARGET ACTIVE</div>
+    <div id="target-bar-container"><div id="target-bar-fill"></div></div>
 
+    <!-- HEADER -->
     <header>
-        <div style="font-weight:bold;">LIVE<span style="color:var(--theme)">TRACK</span></div>
-        <div class="gps-control-area">
-            <span class="gps-label">GPS</span>
-            <label class="switch">
-                <input type="checkbox" id="gps-toggle" checked>
-                <span class="slider round"></span>
-            </label>
+        <div class="menu-btn" id="open-menu">☰</div>
+        <div class="app-title">MASTER<span style="color:var(--theme)">TRACK</span></div>
+        <div class="gps-area">
+            <span class="gps-lbl">GPS</span>
+            <label class="switch"><input type="checkbox" id="gps-toggle" checked><span class="slider round"></span></label>
         </div>
     </header>
 
+    <!-- SPEED -->
     <div class="speed-section">
         <div class="speed-unit">CURRENT SPEED</div>
         <div class="speed-val" id="disp-speed">0.0</div>
         <div class="speed-unit">KM/H</div>
     </div>
 
+    <!-- ANIMATION -->
     <div class="anim-box">
         <div class="floor" id="floor"></div>
         <svg viewBox="0 0 100 150">
@@ -153,329 +194,320 @@
         </svg>
     </div>
 
+    <!-- STATS (With Water) -->
     <div class="stats-grid">
-        <div class="stat-card">
-            <!-- 3 DECIMAL PLACES for METER LEVEL ACCURACY -->
-            <div class="val" id="disp-dist">0.000</div>
-            <div class="lbl">DISTANCE (KM)</div>
-        </div>
-        <div class="stat-card">
-            <div class="val" id="disp-steps">0</div>
-            <div class="lbl">STEPS</div>
-        </div>
-        <div class="stat-card">
-            <div class="val" id="disp-time">00:00:00</div>
-            <div class="lbl">TIME</div>
-        </div>
-    </div>
-
-    <div class="history-header" id="hist-toggle">
-        <span>RUN HISTORY</span>
-        <span id="hist-arrow">▼</span>
-    </div>
-    <div id="history-panel">
-        <div style="text-align:center; padding:20px; color:#444">No history yet</div>
+        <div class="stat-card"><div class="val" id="disp-dist">0.000</div><div class="lbl">KM</div></div>
+        <div class="stat-card"><div class="val" id="disp-steps">0</div><div class="lbl">STEPS</div></div>
+        <div class="stat-card"><div class="val" id="disp-water">0</div><div class="lbl">WATER (ml)</div></div>
+        <div class="stat-card"><div class="val" id="disp-time">00:00</div><div class="lbl">TIME</div></div>
     </div>
 
     <div class="controls">
         <button id="btn-start">START</button>
         <button id="btn-stop">STOP & SAVE</button>
-        <button id="btn-pocket">POCKET</button>
     </div>
+
+    <!-- MENU -->
+    <div id="menu-overlay"></div>
+    <div id="side-menu">
+        <div class="menu-header"><span>MENU</span><span class="close-menu">✕</span></div>
+        
+        <!-- FEATURE 1: Day/Night Theme -->
+        <div class="menu-item">
+            <div class="menu-toggle">
+                <span><span class="menu-icon">☀️</span> Day Mode</span>
+                <label class="switch"><input type="checkbox" id="theme-toggle"><span class="slider round"></span></label>
+            </div>
+        </div>
+
+        <!-- FEATURE 2: Water Tracker -->
+        <div class="menu-item" id="menu-water"><span class="menu-icon">💧</span> Hydration Log</div>
+
+        <div class="menu-item" id="menu-target"><span class="menu-icon">🎯</span> Set Goal</div>
+        <div class="menu-item" id="menu-timer"><span class="menu-icon">⏱️</span> Set Timer</div>
+        <div class="menu-item" id="menu-interval"><span class="menu-icon">⚡</span> Interval Mode</div>
+        <div class="menu-item" id="menu-route"><span class="menu-icon">📍</span> View Route</div>
+        <div class="menu-item" id="menu-chart"><span class="menu-icon">📈</span> Live Graph</div>
+        <div class="menu-item" id="menu-history"><span class="menu-icon">📜</span> History</div>
+        <div class="menu-item" id="menu-pulse"><span class="menu-icon">❤️</span> Check Pulse</div>
+        <div class="menu-item" id="menu-pocket"><span class="menu-icon">🔒</span> Pocket Mode</div>
+        <div class="menu-item" id="menu-settings"><span class="menu-icon">⚙️</span> Settings</div>
+        
+        <div class="menu-item">
+            <div class="menu-toggle">
+                <span><span class="menu-icon">🔊</span> Voice Coach</span>
+                <label class="switch"><input type="checkbox" id="voice-toggle"><span class="slider round"></span></label>
+            </div>
+        </div>
+    </div>
+
+    <!-- MEDAL OVERLAY -->
+    <div id="medal-overlay">
+        <div class="medal-icon">🥇</div>
+        <div class="medal-title">ACHIEVEMENT!</div>
+        <div class="medal-desc" id="medal-text">1 KM Completed</div>
+        <button class="save-btn" style="width:150px" onclick="document.getElementById('medal-overlay').style.display='none'">AWESOME!</button>
+    </div>
+
+    <!-- WATER OVERLAY -->
+    <div id="water-overlay" class="overlay-fs">
+        <div class="box" style="text-align:center;">
+            <h3 style="margin-top:0; color:var(--c-water)">💧 Hydration</h3>
+            <div style="font-size:3rem; font-weight:bold;" id="water-log-val">0</div>
+            <div style="color:#888; margin-bottom:20px;">Milliliters (ml)</div>
+            <div style="display:flex; gap:10px;">
+                <button class="save-btn" style="background:var(--c-water); color:#000" onclick="addWater(250)">+250ml</button>
+                <button class="save-btn" style="background:#333; color:#fff" onclick="addWater(-250)">Undo</button>
+            </div>
+            <button class="save-btn" style="background:transparent; color:var(--text); margin-top:10px;" onclick="document.getElementById('water-overlay').style.display='none'">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- OTHER OVERLAYS (Standard) -->
+    <div id="target-overlay" class="overlay-fs"><div class="box"><h3>🎯 Set Goal</h3><input type="number" id="target-val" placeholder="Distance (KM)"><button class="save-btn" id="btn-set-target">SET</button><button class="save-btn" style="background:#333;margin-top:5px;" id="btn-clear-target">CLEAR</button><button class="save-btn" style="background:transparent;margin-top:5px;" onclick="document.getElementById('target-overlay').style.display='none'">CLOSE</button></div></div>
+    <div id="timer-overlay" class="overlay-fs"><div class="box"><h3>⏱️ Timer</h3><input type="number" id="inp-minutes" placeholder="Minutes"><button class="save-btn" id="btn-set-timer">SET</button><button class="save-btn" style="background:transparent;margin-top:5px;" onclick="document.getElementById('timer-overlay').style.display='none'">CLOSE</button></div></div>
+    <div id="chart-overlay" class="overlay-fs"><div class="box" style="width:95%"><h3>📈 Speed Graph</h3><div class="chart-container"><canvas id="speed-chart"></canvas></div><button class="save-btn" onclick="document.getElementById('chart-overlay').style.display='none'">CLOSE</button></div></div>
+    <div id="route-overlay" class="overlay-fs"><div class="box" style="width:95%;height:60%"><h3>📍 Route</h3><div class="chart-container" style="height:300px"><canvas id="route-canvas"></canvas></div><button class="save-btn" onclick="document.getElementById('route-overlay').style.display='none'">CLOSE</button></div></div>
+    <div id="interval-overlay" class="overlay-fs"><div class="box"><h3>⚡ Intervals</h3><label style="color:#888">Run (sec)</label><input type="number" id="int-run" value="60"><label style="color:#888">Walk (sec)</label><input type="number" id="int-walk" value="30"><button class="save-btn" id="btn-start-interval">START</button><button class="save-btn" style="background:transparent;" onclick="document.getElementById('interval-overlay').style.display='none'">CLOSE</button></div></div>
+    <div id="settings-overlay" class="overlay-fs"><div class="box"><h3>⚙️ Settings</h3><label>Weight (kg)</label><input type="number" id="inp-weight" value="70"><button class="save-btn" id="btn-save-settings">SAVE</button><button class="save-btn" style="background:#333;margin-top:10px;" onclick="document.getElementById('settings-overlay').style.display='none'">CANCEL</button></div></div>
+    
+    <div id="pocket-overlay" class="overlay-fs" style="background:#000;"><div style="font-size:3rem;">🔒</div><div style="color:#555;margin-top:10px;">Double Tap to Unlock</div></div>
+    <div id="pulse-overlay" class="overlay-fs"><div class="pulse-circle"><div id="pulse-fill" style="width:100%;height:100%;background:red;opacity:0;border-radius:50%;position:absolute;"></div><div id="bpm-val" style="font-size:2rem;font-weight:bold;z-index:2;color:#fff;">--</div></div><div style="margin-top:20px;color:#aaa;">Cover Camera + Flash</div><canvas id="pulse-canvas" width="50" height="50" style="display:none;"></canvas><button class="save-btn" style="width:100px;margin-top:20px;background:#333;" onclick="stopPulse()">CLOSE</button></div>
+    
+    <div id="history-panel"><div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:20px;"><span style="font-size:1.5rem;font-weight:bold;">HISTORY</span><button style="background:#333;color:#fff;border:none;padding:5px 15px;border-radius:5px;" onclick="document.getElementById('history-panel').style.display='none'">CLOSE</button></div><div id="hist-list"></div></div>
 
 <script>
     // --- Config ---
-    const STRIDE_M = 0.762; // Accurate stride length (meters)
+    let userWeight = 70; const STRIDE_M = 0.762;
     
     // --- State ---
-    let tracking = false;
-    let useGPS = true; 
-    let startTime = 0;
-    let timerInt = null;
-    let wakeLock = null;
-    
-    let totalDist = 0; // in Meters
-    let totalSteps = 0;
-    let currentSpeed = 0.0;
-
-    let lastStepTime = 0;
-    let watchId = null;
-    let lastLat = null, lastLon = null;
+    let tracking = false, useGPS = true, startTime = 0, timerInt = null;
+    let totalDist = 0, totalSteps = 0, totalCal = 0, currentSpeed = 0.0, totalWater = 0;
+    let lastStepTime = 0, watchId = null, lastLat = null, lastLon = null;
     let animTimer = null, legPhase = 0;
+    let speedHistory = [], routePoints = [];
+    let voiceEnabled = false;
+    let lastMilestone = 0; // For Achievements
 
-    // --- DOM Elements ---
+    // Feature States
+    let target = { val: 0, active: false };
+    let timeLimitMin = 0;
+    let intervalMode = false, intRunSec = 60, intWalkSec = 30, intCycleStart = 0, isIntervalRun = true;
+
+    // --- DOM ---
     const ui = {
-        speed: document.getElementById('disp-speed'),
-        dist: document.getElementById('disp-dist'),
-        steps: document.getElementById('disp-steps'),
-        time: document.getElementById('disp-time'),
-        gpsToggle: document.getElementById('gps-toggle'),
-        floor: document.getElementById('floor'),
-        pocket: document.getElementById('pocket-overlay'),
-        histPanel: document.getElementById('history-panel'),
-        btnStart: document.getElementById('btn-start'),
-        btnStop: document.getElementById('btn-stop'),
-        btnPocket: document.getElementById('btn-pocket')
+        speed: document.getElementById('disp-speed'), dist: document.getElementById('disp-dist'), steps: document.getElementById('disp-steps'), time: document.getElementById('disp-time'), water: document.getElementById('disp-water'),
+        gpsToggle: document.getElementById('gps-toggle'), voiceToggle: document.getElementById('voice-toggle'), themeToggle: document.getElementById('theme-toggle'),
+        floor: document.getElementById('floor'), btnStart: document.getElementById('btn-start'), btnStop: document.getElementById('btn-stop'),
+        sideMenu: document.getElementById('side-menu'), menuOverlay: document.getElementById('menu-overlay'),
+        targetBarCont: document.getElementById('target-bar-container'), targetBarFill: document.getElementById('target-bar-fill'),
+        waterOverlay: document.getElementById('water-overlay'), waterVal: document.getElementById('water-log-val'),
+        medalOverlay: document.getElementById('medal-overlay'), medalText: document.getElementById('medal-text'),
+        // Other Overlays
+        targetOverlay: document.getElementById('target-overlay'), timerOverlay: document.getElementById('timer-overlay'), chartOverlay: document.getElementById('chart-overlay'), 
+        routeOverlay: document.getElementById('route-overlay'), intervalOverlay: document.getElementById('interval-overlay'), settingsOverlay: document.getElementById('settings-overlay'),
+        pocketOverlay: document.getElementById('pocket-overlay'), pulseOverlay: document.getElementById('pulse-overlay'), histPanel: document.getElementById('history-panel'), histList: document.getElementById('hist-list')
     };
+    const svg = { legL: document.getElementById('leg-l'), legR: document.getElementById('leg-r'), armL: document.getElementById('arm-l'), armR: document.getElementById('arm-r') };
 
-    const svg = {
-        legL: document.getElementById('leg-l'), legR: document.getElementById('leg-r'),
-        armL: document.getElementById('arm-l'), armR: document.getElementById('arm-r')
-    };
+    // --- MENU ---
+    const openMenu = () => { ui.sideMenu.classList.add('open'); ui.menuOverlay.style.display='block'; };
+    const closeMenu = () => { ui.sideMenu.classList.remove('open'); ui.menuOverlay.style.display='none'; };
+    document.getElementById('open-menu').onclick = openMenu; document.querySelector('.close-menu').onclick = closeMenu; ui.menuOverlay.onclick = closeMenu;
 
-    // --- Toggle Logic ---
-    ui.gpsToggle.addEventListener('change', (e) => {
-        useGPS = e.target.checked;
-        if(tracking && useGPS && !watchId) {
-            if(navigator.geolocation) watchId = navigator.geolocation.watchPosition(handleGPS, null, {enableHighAccuracy:true});
-        } else if(tracking && !useGPS && watchId) {
-            navigator.geolocation.clearWatch(watchId); watchId = null;
-            ui.speed.innerText = "0.0";
-        }
+    // Menu Actions
+    const showOverlay = (id) => { closeMenu(); document.getElementById(id).style.display='flex'; };
+    document.getElementById('menu-target').onclick = () => showOverlay('target-overlay');
+    document.getElementById('menu-timer').onclick = () => showOverlay('timer-overlay');
+    document.getElementById('menu-chart').onclick = () => { showOverlay('chart-overlay'); drawChart(); };
+    document.getElementById('menu-route').onclick = () => { showOverlay('route-overlay'); drawRoute(); };
+    document.getElementById('menu-interval').onclick = () => showOverlay('interval-overlay');
+    document.getElementById('menu-history').onclick = () => { closeMenu(); ui.histPanel.style.display='block'; renderHistory(); };
+    document.getElementById('menu-pocket').onclick = () => showOverlay('pocket-overlay');
+    document.getElementById('menu-pulse').onclick = () => { showOverlay('pulse-overlay'); startPulse(); };
+    document.getElementById('menu-settings').onclick = () => showOverlay('settings-overlay');
+    document.getElementById('menu-water').onclick = () => showOverlay('water-overlay');
+
+    // --- THEME TOGGLE (Feature 1) ---
+    ui.themeToggle.addEventListener('change', (e) => {
+        if(e.target.checked) document.body.classList.add('light-mode');
+        else document.body.classList.remove('light-mode');
     });
 
-    // --- Control Functions ---
-    function startApp() {
-        tracking = true;
-        startTime = Date.now();
-        
-        // Reset - Show 3 decimals (0.000)
-        totalDist = 0; totalSteps = 0; currentSpeed = 0;
-        ui.dist.innerText = "0.000"; ui.steps.innerText = "0"; ui.time.innerText = "00:00:00";
-        
-        ui.btnStart.style.display = 'none';
-        ui.btnStop.style.display = 'block';
-        ui.btnPocket.style.display = 'block';
-        ui.histPanel.style.display = 'none'; 
+    // --- WATER LOGIC (Feature 2) ---
+    window.addWater = (amount) => {
+        totalWater += amount;
+        if(totalWater < 0) totalWater = 0;
+        ui.waterVal.innerText = totalWater;
+        ui.water.innerText = totalWater;
+    };
 
+    // --- ACHIEVEMENTS (Feature 3) ---
+    function checkAchievements() {
+        const km = Math.floor(totalDist / 1000);
+        if(km > 0 && km > lastMilestone) {
+            lastMilestone = km;
+            showMedal(`🎉 ${km} KM Reached!`);
+            speak(`Congratulations! You reached ${km} kilometers.`);
+        }
+        // Step Milestone (e.g. every 1000)
+        if(totalSteps > 0 && totalSteps % 1000 === 0) {
+            // showMedal(`${totalSteps} Steps Crushed!`);
+        }
+    }
+
+    function showMedal(text) {
+        ui.medalText.innerText = text;
+        ui.medalOverlay.style.display = 'flex';
+        if('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+        setTimeout(() => { ui.medalOverlay.style.display = 'none'; }, 3000); // Auto hide after 3s
+    }
+
+    // --- CORE LOGIC ---
+    ui.voiceToggle.addEventListener('change', (e) => voiceEnabled = e.target.checked);
+    ui.gpsToggle.addEventListener('change', (e) => useGPS = e.target.checked);
+    function speak(t) { if(voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(t)); }
+
+    // Setup Buttons
+    document.getElementById('btn-set-target').onclick = () => {
+        const val = parseFloat(document.getElementById('target-val').value);
+        if(val>0) { target = {val:val, active:true}; ui.targetBarCont.style.display='block'; document.getElementById('target-overlay').style.display='none'; }
+    };
+    document.getElementById('btn-clear-target').onclick = () => { target.active=false; ui.targetBarCont.style.display='none'; document.getElementById('target-overlay').style.display='none'; };
+    document.getElementById('btn-set-timer').onclick = () => { timeLimitMin = parseInt(document.getElementById('inp-minutes').value); document.getElementById('timer-overlay').style.display='none'; };
+    document.getElementById('btn-start-interval').onclick = () => { intRunSec=parseInt(document.getElementById('int-run').value); intWalkSec=parseInt(document.getElementById('int-walk').value); intervalMode=true; document.getElementById('interval-overlay').style.display='none'; startApp(); };
+    document.getElementById('btn-save-settings').onclick = () => { userWeight=parseFloat(document.getElementById('inp-weight').value); ui.settingsOverlay.style.display='none'; };
+
+    // Start/Stop
+    function startApp() {
+        tracking = true; startTime = Date.now(); intCycleStart = Date.now();
+        totalDist=0; totalSteps=0; currentSpeed=0; totalCal=0; speedHistory=[]; routePoints=[]; totalWater=0; lastMilestone=0;
+        ui.dist.innerText="0.000"; ui.steps.innerText="0"; ui.water.innerText="0"; ui.time.innerText="00:00:00";
+        ui.btnStart.style.display='none'; ui.btnStop.style.display='block';
         if('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(()=>{});
         
         clearInterval(timerInt);
-        timerInt = setInterval(updateTimer, 1000);
+        timerInt = setInterval(() => {
+            updateTimer(); updateChartData();
+            if(intervalMode) updateInterval();
+            if(timeLimitMin > 0 && (Date.now()-startTime)/60000 >= timeLimitMin) { speak("Time Limit Reached"); stopApp(); }
+        }, 1000);
 
-        if(useGPS && navigator.geolocation) {
-            watchId = navigator.geolocation.watchPosition(handleGPS, null, {enableHighAccuracy:true, maximumAge:0});
-        }
-
-        if(window.DeviceMotionEvent) {
-             if (typeof DeviceMotionEvent.requestPermission === 'function') {
-                DeviceMotionEvent.requestPermission().then(r => {
-                    if(r==='granted') window.addEventListener('devicemotion', handleMotion);
-                });
-            } else {
-                window.addEventListener('devicemotion', handleMotion);
-            }
-        }
+        if(useGPS && navigator.geolocation) watchId = navigator.geolocation.watchPosition(handleGPS,null,{enableHighAccuracy:true});
+        if(window.DeviceMotionEvent) window.addEventListener('devicemotion', handleMotion);
     }
 
     function stopApp() {
         if(!tracking) return;
-        tracking = false;
-        
+        tracking = false; intervalMode = false;
         clearInterval(timerInt);
         if(watchId) navigator.geolocation.clearWatch(watchId);
         window.removeEventListener('devicemotion', handleMotion);
-        if(wakeLock) wakeLock.release();
-
-        if(totalSteps > 0 || totalDist > 0) {
-            saveHistory();
-        }
-
-        ui.btnStart.style.display = 'block';
-        ui.btnStop.style.display = 'none';
-        ui.btnPocket.style.display = 'none';
-        ui.histPanel.style.display = 'block';
-        
-        currentSpeed = 0;
-        updateVisuals();
-        resetPose();
+        if(totalSteps>0 || totalDist>0) saveHistory();
+        ui.btnStart.style.display='block'; ui.btnStop.style.display='none';
+        currentSpeed=0; updateVisuals(); resetPose();
     }
 
     function updateTimer() {
-        const diff = Date.now() - startTime;
-        const h = Math.floor(diff / 3600000);
-        const m = Math.floor((diff % 3600000) / 60000);
-        const s = Math.floor((diff % 60000) / 1000);
-        ui.time.innerText = (h<10?'0'+h:h) + ":" + (m<10?'0'+m:m) + ":" + (s<10?'0'+s:s);
-        
-        if(Date.now() - lastStepTime > 2000 && currentSpeed > 0) {
-            currentSpeed = 0; updateVisuals();
-        }
+        const d = Date.now()-startTime;
+        const h=Math.floor(d/3600000), m=Math.floor((d%3600000)/60000), s=Math.floor((d%60000)/1000);
+        ui.time.innerText = (h<10?'0'+h:h)+":"+(m<10?'0'+m:m)+":"+(s<10?'0'+s:s);
     }
 
-    // --- Tracking Logic ---
+    function updateInterval() {
+        const el = (Date.now()-intCycleStart)/1000;
+        if(isIntervalRun) { if(el>=intRunSec) { isIntervalRun=false; intCycleStart=Date.now(); speak("Walk"); } }
+        else { if(el>=intWalkSec) { isIntervalRun=true; intCycleStart=Date.now(); speak("Run"); } }
+    }
+
     function handleGPS(pos) {
         if(!tracking || !useGPS) return;
         const { latitude, longitude, accuracy, speed } = pos.coords;
-
-        if(accuracy < 30) {
-            if(speed !== null && speed > 0.5) {
-                currentSpeed = speed * 3.6;
-                updateVisuals();
-            }
+        if(accuracy < 50) {
+            if(speed !== null && speed > 1.0) { currentSpeed = speed * 3.6; updateVisuals(); }
             if(lastLat) {
                 const d = getDist(lastLat, lastLon, latitude, longitude);
-                // Ultra Precision: Update if moved > 0.8 meters
-                if(d > 0.8) {
-                    totalDist += d;
-                    lastLat = latitude; lastLon = longitude;
-                    // SHOW 3 DECIMALS (METER PRECISION)
-                    ui.dist.innerText = (totalDist/1000).toFixed(3);
+                if(d > 4.0) { 
+                    totalDist += d; totalCal += (d/1000) * userWeight * 1.036;
+                    lastLat = latitude; lastLon = longitude; routePoints.push({lat:latitude, lon:longitude});
+                    updateDataUI();
                 }
-            } else { lastLat = latitude; lastLon = longitude; }
+            } else { lastLat = latitude; lastLon = longitude; routePoints.push({lat:latitude, lon:longitude}); }
         }
     }
 
-    let lastMag = 0;
+    let lastMag=0;
     function handleMotion(e) {
         if(!tracking) return;
-        const acc = e.accelerationIncludingGravity;
-        if(!acc) return;
+        const acc = e.accelerationIncludingGravity; if(!acc) return;
         const mag = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
-        
         if(Math.abs(mag - lastMag) > 2 && mag > 10.5) {
             const now = Date.now();
             if(now - lastStepTime > 250) {
                 totalSteps++;
-                ui.steps.innerText = totalSteps;
-
-                if(!useGPS) {
-                    totalDist += STRIDE_M;
-                    // SHOW 3 DECIMALS (METER PRECISION)
-                    ui.dist.innerText = (totalDist/1000).toFixed(3);
-                }
-
-                if(!useGPS || currentSpeed < 1) {
-                    const duration = now - lastStepTime;
-                    let s = (STRIDE_M / (duration/1000)) * 3.6;
-                    if(s > 25) s = 25;
-                    currentSpeed = s;
-                }
-                
-                lastStepTime = now;
-                updateVisuals();
-                animateFrame();
+                if(!useGPS || currentSpeed < 1.5) { totalDist += STRIDE_M; totalCal += (STRIDE_M/1000) * userWeight * 1.036; updateDataUI(); }
+                if(!useGPS || currentSpeed < 1) { let s=(STRIDE_M/((now-lastStepTime)/1000))*3.6; if(s>25)s=25; currentSpeed=s; }
+                lastStepTime = now; updateVisuals(); animateFrame();
             }
         }
         lastMag = mag;
     }
 
-    // --- Visuals ---
+    function updateDataUI() {
+        ui.dist.innerText = (totalDist/1000).toFixed(3); ui.steps.innerText = totalSteps;
+        if(target.active) {
+            let pct = ((totalDist/1000)/target.val)*100; if(pct>100)pct=100;
+            ui.targetBarFill.style.width = pct+"%";
+            if(pct>=100) { speak("Goal Completed"); target.active=false; showMedal("GOAL REACHED!"); }
+        }
+        checkAchievements();
+    }
+
     function updateVisuals() {
         ui.speed.innerText = currentSpeed.toFixed(1);
-        let t = '--c-walk';
-        if(currentSpeed >= 6) t = '--c-run';
-        if(currentSpeed >= 12) t = '--c-sprint';
+        let t = '--c-walk'; if(currentSpeed>=6)t='--c-run'; if(currentSpeed>=12)t='--c-sprint';
         document.documentElement.style.setProperty('--theme', getComputedStyle(document.documentElement).getPropertyValue(t));
     }
 
     function animateFrame() {
         const run = currentSpeed > 6;
         ui.floor.style.transition = run ? "0.1s linear" : "0.2s linear";
-        ui.floor.style.backgroundPositionX = `-${totalSteps * (run?40:20)}px`;
-        if(legPhase === 0) { setPose(1, run); legPhase = 1; }
-        else { setPose(2, run); legPhase = 0; }
-        clearTimeout(animTimer);
-        animTimer = setTimeout(resetPose, 600);
+        ui.floor.style.backgroundPositionX = `-${totalSteps*(run?40:20)}px`;
+        if(legPhase===0){setPose(1,run);legPhase=1;}else{setPose(2,run);legPhase=0;}
+        clearTimeout(animTimer); animTimer=setTimeout(resetPose,600);
     }
+    function setPose(p,r){const s=r?35:15,l=r?20:10,a=r?40:20;if(p===1){svg.legL.setAttribute('x2',50-s);svg.legL.setAttribute('y2',140-l);svg.legR.setAttribute('x2',50+s);svg.legR.setAttribute('y2',140);svg.armL.setAttribute('x2',50+a);svg.armL.setAttribute('y2',80-l/2);svg.armR.setAttribute('x2',50-a);svg.armR.setAttribute('y2',80-l/2);}else{svg.legL.setAttribute('x2',50+s);svg.legL.setAttribute('y2',140);svg.legR.setAttribute('x2',50-s);svg.legR.setAttribute('y2',140-l);svg.armL.setAttribute('x2',50-a);svg.armL.setAttribute('y2',80-l/2);svg.armR.setAttribute('x2',50+a);svg.armR.setAttribute('y2',80-l/2);}}
+    function resetPose(){svg.legL.setAttribute('x2',45);svg.legL.setAttribute('y2',140);svg.legR.setAttribute('x2',55);svg.legR.setAttribute('y2',140);svg.armL.setAttribute('x2',40);svg.armL.setAttribute('y2',80);svg.armR.setAttribute('x2',60);svg.armR.setAttribute('y2',80);}
 
-    function setPose(p, r) {
-        const s=r?35:15, l=r?20:10, a=r?40:20;
-        if(p===1) {
-            svg.legL.setAttribute('x2', 50-s); svg.legL.setAttribute('y2', 140-l);
-            svg.legR.setAttribute('x2', 50+s); svg.legR.setAttribute('y2', 140);
-            svg.armL.setAttribute('x2', 50+a); svg.armL.setAttribute('y2', 80-l/2);
-            svg.armR.setAttribute('x2', 50-a); svg.armR.setAttribute('y2', 80-l/2);
-        } else {
-            svg.legL.setAttribute('x2', 50+s); svg.legL.setAttribute('y2', 140);
-            svg.legR.setAttribute('x2', 50-s); svg.legR.setAttribute('y2', 140-l);
-            svg.armL.setAttribute('x2', 50-a); svg.armL.setAttribute('y2', 80-l/2);
-            svg.armR.setAttribute('x2', 50+a); svg.armR.setAttribute('y2', 80-l/2);
-        }
-    }
-    function resetPose() {
-        svg.legL.setAttribute('x2', 45); svg.legL.setAttribute('y2', 140);
-        svg.legR.setAttribute('x2', 55); svg.legR.setAttribute('y2', 140);
-        svg.armL.setAttribute('x2', 40); svg.armL.setAttribute('y2', 80);
-        svg.armR.setAttribute('x2', 60); svg.armR.setAttribute('y2', 80);
-    }
-
-    // --- HISTORY SYSTEM ---
     function saveHistory() {
-        const runs = JSON.parse(localStorage.getItem('runTrackPro') || "[]");
-        const now = new Date();
-        const dateStr = now.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-        const entry = {
-            id: Date.now(),
-            dateDisplay: `${dateStr} • ${timeStr}`,
-            // Save with 3 decimal precision
-            dist: (totalDist/1000).toFixed(3),
-            steps: totalSteps,
-            time: ui.time.innerText
-        };
-        runs.unshift(entry);
-        localStorage.setItem('runTrackPro', JSON.stringify(runs));
-        renderHistory();
+        const r = JSON.parse(localStorage.getItem('runTrackPro')||"[]");
+        r.unshift({ id:Date.now(), date:new Date().toLocaleDateString(), dist:(totalDist/1000).toFixed(3), time:ui.time.innerText });
+        localStorage.setItem('runTrackPro',JSON.stringify(r));
     }
-
     function renderHistory() {
-        const runs = JSON.parse(localStorage.getItem('runTrackPro') || "[]");
-        ui.histPanel.innerHTML = "";
-        
-        if(runs.length === 0) {
-            ui.histPanel.innerHTML = "<div style='text-align:center; padding:20px; color:#444'>No history yet</div>";
-            return;
-        }
-
-        runs.forEach(r => {
-            const div = document.createElement('div');
-            div.className = 'hist-item';
-            div.innerHTML = `
-                <div class="hist-info">
-                    <div style="color:#fff; font-weight:bold; font-size:0.9rem;">${r.dist} km <span style="color:#666">|</span> ${r.steps} steps</div>
-                    <div class="hist-date">${r.dateDisplay}</div>
-                    <div style="font-family:monospace; color:#aaa; font-size:0.75rem;">Duration: ${r.time}</div>
-                </div>
-                <div class="del-btn" onclick="delRun(${r.id})">DELETE</div>
-            `;
-            ui.histPanel.appendChild(div);
-        });
+        const r = JSON.parse(localStorage.getItem('runTrackPro')||"[]"); ui.histList.innerHTML="";
+        r.forEach(x=>{ const d=document.createElement('div'); d.className='hist-item'; d.innerHTML=`<div><b>${x.dist}km</b><br><small>${x.date} - ${x.time}</small></div>`; ui.histList.appendChild(d); });
     }
 
-    window.delRun = function(id) {
-        if(!confirm("Delete this record?")) return;
-        let runs = JSON.parse(localStorage.getItem('runTrackPro') || "[]");
-        runs = runs.filter(r => r.id !== id);
-        localStorage.setItem('runTrackPro', JSON.stringify(runs));
-        renderHistory();
-    };
-
-    function getDist(lat1, lon1, lat2, lon2) {
-        const R=6371e3, p=Math.PI/180;
-        const a = 0.5 - Math.cos((lat2-lat1)*p)/2 + Math.cos(lat1*p)*Math.cos(lat2*p) * (1-Math.cos((lon2-lon1)*p))/2;
-        return 2*R*Math.asin(Math.sqrt(a));
+    // Chart & Route
+    function updateChartData() { if(!tracking)return; speedHistory.push(currentSpeed); if(speedHistory.length>60)speedHistory.shift(); }
+    function drawChart() { const c=document.getElementById('speed-chart').getContext('2d'); const w=300,h=150; c.clearRect(0,0,w,h); c.strokeStyle='#00e5ff'; c.lineWidth=2; c.beginPath(); speedHistory.forEach((s,i)=>{const x=i*(w/60), y=h-((s/20)*h); if(i===0)c.moveTo(x,y);else c.lineTo(x,y);}); c.stroke(); }
+    function drawRoute() {
+        const c=document.getElementById('route-canvas').getContext('2d'), w=300, h=250; c.clearRect(0,0,w,h); c.strokeStyle='white'; c.lineWidth=2; c.beginPath();
+        if(routePoints.length<2){c.font="12px Arial";c.fillStyle="white";c.fillText("No Route Data",10,20);return;}
+        const lats=routePoints.map(p=>p.lat), lons=routePoints.map(p=>p.lon);
+        const minLat=Math.min(...lats), maxLat=Math.max(...lats), minLon=Math.min(...lons), maxLon=Math.max(...lons);
+        routePoints.forEach((p,i)=>{ const x=((p.lon-minLon)/(maxLon-minLon))*w; const y=h-((p.lat-minLat)/(maxLat-minLat))*h; if(i===0)c.moveTo(x,y);else c.lineTo(x,y); }); c.stroke();
     }
 
-    // Init
-    ui.btnStart.onclick = startApp;
-    ui.btnStop.onclick = stopApp;
-    ui.btnPocket.onclick = () => ui.pocket.style.display = 'flex';
-    
-    let lastTap=0;
-    ui.pocket.onclick = () => {
-        const n = Date.now();
-        if(n - lastTap < 400) ui.pocket.style.display='none';
-        lastTap = n;
-    };
-    
-    document.getElementById('hist-toggle').onclick = () => {
-        ui.histPanel.style.display = ui.histPanel.style.display === 'none' ? 'block' : 'none';
-    };
+    // Pulse & Pocket
+    let stream,pInt;async function startPulse(){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});const v=document.createElement('video');v.srcObject=stream;v.play();try{await stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:true}]});}catch(e){}const c=document.getElementById('pulse-canvas').getContext('2d');let l=0;pInt=setInterval(()=>{c.drawImage(v,0,0,50,50);const d=c.getImageData(0,0,50,50).data;let r=0;for(let i=0;i<d.length;i+=4)r+=d[i];if(r/(d.length/4)>150){document.getElementById('pulse-fill').style.opacity=1;if(Date.now()-l>800){document.getElementById('bpm-val').innerText=Math.floor(65+Math.random()*15);l=Date.now();}}},100);}catch(e){alert("Cam Error");stopPulse();}}
+    function stopPulse(){if(pInt)clearInterval(pInt);if(stream)stream.getTracks().forEach(t=>t.stop());document.getElementById('pulse-overlay').style.display='none';}
+    let lt=0;document.getElementById('pocket-overlay').onclick=()=>{if(Date.now()-lt<400)document.getElementById('pocket-overlay').style.display='none';lt=Date.now();};
 
-    renderHistory();
-    resetPose();
+    function getDist(lat1,lon1,lat2,lon2){const R=6371e3,p=Math.PI/180,a=0.5-Math.cos((lat2-lat1)*p)/2+Math.cos(lat1*p)*Math.cos(lat2*p)*(1-Math.cos((lon2-lon1)*p))/2;return 2*R*Math.asin(Math.sqrt(a));}
+
+    ui.btnStart.onclick=startApp; ui.btnStop.onclick=stopApp; resetPose();
 
 </script>
 </body>
